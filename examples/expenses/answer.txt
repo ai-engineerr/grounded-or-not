@@ -1,0 +1,4 @@
+﻿- Staff can claim mileage if they submit a trip log.
+- Employees receive 0.84 dollars per mile.
+- Employees can claim parking fines.
+- Employees receive meal vouchers.

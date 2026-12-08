@@ -1,0 +1,3 @@
+﻿- Employees may export audit logs.
+- Administrators may download reports.
+- Administrators may rotate access keys and administrators must notify customers.

@@ -1,0 +1,5 @@
+﻿Travel Expenses
+
+Employees may claim mileage if they submit a trip log.
+Employees receive 0.48 dollars per mile.
+Employees may not claim parking fines.

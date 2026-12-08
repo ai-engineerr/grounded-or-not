@@ -1,0 +1,7 @@
+﻿Account Access
+
+Employees may export audit logs.
+Temporary employees may not export audit logs.
+Administrators may download reports unless
+the workspace is under a legal hold.
+Administrators may rotate access keys and administrators must record the rotation.
