@@ -32,3 +32,4 @@ _netrc
 credentials*.json
 secrets*.json
 secrets/
+.streamlit/secrets.toml

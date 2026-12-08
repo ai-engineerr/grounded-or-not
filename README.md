@@ -47,3 +47,18 @@ The tool compares English text patterns. Unrecognized paraphrases, pronouns, imp
 Numeric comparisons cover a single exact Arabic numeral in matching wording and units. Ranges, thresholds, inequalities, currency conversion, unit conversion, number words, and date arithmetic are outside the numeric inference rules. The exact-amount rule recognizes selected time and money units and the dollar, pound, and euro symbols with identical units and wording. Approximate amounts and team identifiers receive no numeric inference. Identically worded ranges can still match as text. Values that differ only in formatting, such as 0.50 and 0.5, can remain unresolved. A MISSING_EVIDENCE result means the matching rules found insufficient evidence in the supplied policy.
 
 Policy questions with a question mark or a recognized interrogative opening are excluded. An adjacent qualifier beginning with a recognized phrase such as `Only after` stays with its sentence in the same paragraph. Blank lines and bullets delimit separate passages. Exact text matches can still be sensitive to language outside the controlled patterns, including quoted or hypothetical statements and case-sensitive identifiers.
+
+## Interactive demo
+
+Use Python 3.12 in a virtual environment. From the repository root, install the demo dependency and start Streamlit.
+
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run streamlit_app.py
+```
+
+Open the local URL printed by Streamlit. Paste a policy and answer, or select a case and click **Load example**, then click **Check grounding**. The demo accepts up to 12,000 policy characters, 3,000 answer characters, and 30 claims per check. The app processes submissions in session memory and does not log, cache, or save them. The CLI runs independently with the Python standard library.
+
+### Streamlit Community Cloud
+
+Once the demo files are available on GitHub, open your Community Cloud workspace and choose **Create app**. Select repository `ai-engineerr/grounded-or-not`, branch `main`, and entrypoint `streamlit_app.py`. Select Python 3.12 under advanced settings, leave secrets empty, and deploy. Community Cloud installs the root `requirements.txt`. Verify public access by opening the app URL in a signed-out browser. [Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
