@@ -1,0 +1,94 @@
+{
+  "travel-rate": {
+    "Employees receive 0.62 dollars per mile.": {
+      "reason": "MATCH"
+    },
+    "Employees receive 0.26 dollars per mile.": {
+      "reason": "CONTRADICTION"
+    },
+    "Employees may claim tolls.": {
+      "reason": "QUALIFICATION"
+    },
+    "Employees may claim fuel.": {
+      "reason": "MISSING_EVIDENCE"
+    }
+  },
+  "archive-access": {
+    "Employees may download reports.": {
+      "reason": "EXCEPTION"
+    },
+    "Temporary employees may download reports.": {
+      "reason": "CONTRADICTION"
+    },
+    "Temporary employees must not download reports.": {
+      "reason": "MATCH"
+    }
+  },
+  "training-allowance": {
+    "Full time staff get 3 days of vacation leave after training.": {
+      "reason": "MATCH"
+    },
+    "Employees receive 3 days of annual leave.": {
+      "reason": "QUALIFICATION"
+    },
+    "Full-time employees receive 3 weeks of annual leave after training.": {
+      "reason": "CONTRADICTION"
+    }
+  },
+  "incident-duty": {
+    "Administrators must notify customers and administrators may export logs.": {
+      "reason": "MATCH"
+    },
+    "Administrators may export logs and administrators must notify managers.": {
+      "reason": "MIXED_COMPONENTS"
+    },
+    "Administrators must contact customers.": {
+      "reason": "MATCH"
+    }
+  },
+  "backup-window": {
+    "Backups run once a day.": {
+      "reason": "MATCH"
+    },
+    "Audit records are retained for 30 days and encrypted at rest.": {
+      "reason": "MIXED_COMPONENTS"
+    },
+    "Backups are retained for 30 days.": {
+      "reason": "MISSING_EVIDENCE"
+    }
+  },
+  "ambiguous-identity": {
+    "Pat may authorize overtime.": {
+      "reason": "MISSING_EVIDENCE"
+    },
+    "A supervisor may authorize overtime.": {
+      "reason": "MATCH"
+    },
+    "They may authorize overtime.": {
+      "dispute": "They could denote the supervisor or the employees. The answer does not resolve the antecedent."
+    }
+  },
+  "case-sensitive-code": {
+    "The recovery code is abc7.": {
+      "reason": "CONTRADICTION",
+      "citation_limitation": "Two distinct assertions share line 1. Line overlap alone cannot distinguish the identifier from the case-sensitivity rule."
+    },
+    "The recovery code is AbC7.": {
+      "reason": "MATCH",
+      "citation_limitation": "Two distinct assertions share line 1. Line overlap alone cannot distinguish the identifier from the case-sensitivity rule."
+    }
+  },
+  "bullet-boundaries": {
+    "Visitors must wear badges.": {
+      "reason": "MATCH"
+    },
+    "escorts must record arrivals.": {
+      "reason": "MATCH"
+    }
+  },
+  "question-and-condition": {
+    "Employees may request an advance.": {
+      "reason": "QUALIFICATION"
+    }
+  }
+}

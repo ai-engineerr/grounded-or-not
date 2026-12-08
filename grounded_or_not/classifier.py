@@ -23,6 +23,7 @@ _INDEPENDENT = re.compile(
 )
 _AMBIGUOUS = re.compile(r"\b(?:or|except|unless|not only)\b")
 _SCOPE_MODIFIERS = {"full-time", "part-time", "permanent", "temporary", "seasonal"}
+_READERS = {"you", "employees", "administrators", "contractors", "managers", "auditors"}
 
 
 @dataclass(frozen=True)
@@ -50,10 +51,13 @@ def frame(text: str) -> Frame | None:
         condition, text = prefix.groups()
     core, *qualifiers = _QUALIFIER.split(text)
     core = core.rstrip(".")
-    match = _FRAME.fullmatch(core)
-    if not match:
-        return None
-    subject, verb, body = match.groups()
+    if core.startswith("do not "):
+        subject, verb, body = "", "must not", core.removeprefix("do not ")
+    else:
+        match = _FRAME.fullmatch(core)
+        if not match:
+            return None
+        subject, verb, body = match.groups()
     if condition:
         qualifiers.append(condition)
     negative = " not" in verb or body.startswith("not ")
@@ -65,6 +69,11 @@ def frame(text: str) -> Frame | None:
 def scope_relation(claim: str, policy: str) -> str:
     if claim == policy:
         return "same"
+    # An unaddressed directive governs readers in the supported policy roles.
+    if not policy:
+        modifiers, _, role = claim.rpartition(" ")
+        if role in _READERS and set(modifiers.split()) <= _SCOPE_MODIFIERS:
+            return "same"
     # Restrict containment to word-delimited modifiers on the same subject.
     if policy.endswith(" " + claim) and set(policy[:-len(claim)].split()) <= _SCOPE_MODIFIERS:
         return "policy_narrower"

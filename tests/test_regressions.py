@@ -66,3 +66,37 @@ class ReviewRegressions(unittest.TestCase):
                     "UNSUPPORTED", "MISSING_EVIDENCE")
         self.verify("Employees can access the portal.", "Employees may access the portal.",
                     "UNSUPPORTED", "MISSING_EVIDENCE")
+
+class ImperativePolicyTests(unittest.TestCase):
+    def test_conflicting_sentences_preserve_both_excerpts(self):
+        grant = "Employees may export payroll data."
+        prohibition = "Do not export payroll data."
+        index = PolicyIndex(f"{grant} {prohibition}")
+        candidates = index.candidates(grant)
+        result = assess(grant, candidates)
+        self.assertEqual((result.verdict, result.confidence, result.reason),
+                         ("PARTIAL", "LOW", "CONFLICTING_POLICY"))
+        excerpts = (Passage(grant, 1, 1), Passage(prohibition, 1, 1))
+        self.assertEqual(set(candidates), set(excerpts))
+        self.assertEqual(result.evidence, excerpts)
+
+    def test_different_action_and_conditional_scope(self):
+        claim = "Contractors may photograph exhibits."
+        for rule, reason in [
+            ("Do not photograph exhibits.", "CONTRADICTION"),
+            ("Do not photograph exhibits unless authorized.", "EXCEPTION"),
+            ("Do not photograph visitors.", "MISSING_EVIDENCE"),
+        ]:
+            with self.subTest(rule=rule):
+                index = PolicyIndex(rule)
+                self.assertEqual(assess(claim, index.candidates(claim)).reason, reason)
+        index = PolicyIndex("Do not photograph exhibits.")
+        machine = "Cameras may photograph exhibits."
+        self.assertEqual(assess(machine, index.candidates(machine)).reason, "MISSING_EVIDENCE")
+
+    def test_questions_facts_and_directives(self):
+        text = ("Do employees share records? Do not share records? "
+                "Do not share records. Do-not-call records are confidential.")
+        self.assertEqual(list(claims(text)), [
+            "Do not share records.", "Do-not-call records are confidential."
+        ])

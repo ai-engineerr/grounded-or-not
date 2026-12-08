@@ -16,7 +16,7 @@ _BOUNDARY = re.compile(r"(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!e\.g\.)(?<!i\.e\.)
 _BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 
 
-_QUESTION = re.compile(r"^(?:who|what|where|why|how|which|can|could|does|do|did|is|are|must|may|should|would)\b", re.I)
+_QUESTION = re.compile(r"^(?:who|what|where|why|how|which|can|could|does|do(?=\s)(?!\s+not\s+)|did|is|are|must|may|should|would)\b", re.I)
 _CONTINUATION = re.compile(r"^(?:only (?:if|when|after|before)|unless|except|provided that|subject to)\b", re.I)
 
 

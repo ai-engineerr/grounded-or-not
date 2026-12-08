@@ -44,7 +44,9 @@ def main(argv=None) -> int:
         print(f"   {result.explanation}")
         for excerpt in result.evidence:
             location = str(excerpt.start) if excerpt.start == excerpt.end else f"{excerpt.start}-{excerpt.end}"
-            sys.stdout.write(f"   Evidence [{location}]: {excerpt.text}\n")
+            # Let the output stream translate newlines once, including on Windows.
+            display = excerpt.text.replace("\r\n", "\n").replace("\r", "\n")
+            sys.stdout.write(f"   Evidence [{location}]: {display}\n")
     return 0
 
 

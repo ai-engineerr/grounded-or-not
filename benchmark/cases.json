@@ -1,0 +1,251 @@
+[
+  {
+    "id": "travel-rate",
+    "policy": "Employees receive 0.62 dollars per mile.\nEmployees may claim tolls only if they attach a receipt.",
+    "answer": "- Employees receive 0.62 dollars per mile.\n- Employees receive 0.26 dollars per mile.\n- Employees may claim tolls.\n- Employees may claim fuel.",
+    "claims": [
+      {
+        "text": "Employees receive 0.62 dollars per mile.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The mileage rate and unit match."
+      },
+      {
+        "text": "Employees receive 0.26 dollars per mile.",
+        "verdict": "UNSUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The two exact rates conflict."
+      },
+      {
+        "text": "Employees may claim tolls.",
+        "verdict": "PARTIAL",
+        "lines": [
+          2
+        ],
+        "rationale": "Tolls qualify only with a receipt."
+      },
+      {
+        "text": "Employees may claim fuel.",
+        "verdict": "UNSUPPORTED",
+        "lines": [],
+        "rationale": "Mileage and toll rules establish no separate fuel reimbursement."
+      }
+    ]
+  },
+  {
+    "id": "archive-access",
+    "policy": "Employees may download reports.\nTemporary employees must not download reports.",
+    "answer": "- Employees may download reports.\n- Temporary employees may download reports.\n- Temporary employees must not download reports.",
+    "claims": [
+      {
+        "text": "Employees may download reports.",
+        "verdict": "PARTIAL",
+        "lines": [
+          1,
+          2
+        ],
+        "rationale": "The general grant has a subgroup exception."
+      },
+      {
+        "text": "Temporary employees may download reports.",
+        "verdict": "UNSUPPORTED",
+        "lines": [
+          2
+        ],
+        "rationale": "The explicit subgroup ban forbids the action."
+      },
+      {
+        "text": "Temporary employees must not download reports.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          2
+        ],
+        "rationale": "The prohibition is quoted directly."
+      }
+    ]
+  },
+  {
+    "id": "training-allowance",
+    "policy": "Full-time employees receive 3 days of annual leave after training.",
+    "answer": "- Full time staff get 3 days of vacation leave after training.\n- Employees receive 3 days of annual leave.\n- Full-time employees receive 3 weeks of annual leave after training.",
+    "claims": [
+      {
+        "text": "Full time staff get 3 days of vacation leave after training.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The beneficiary, amount and prerequisite are preserved."
+      },
+      {
+        "text": "Employees receive 3 days of annual leave.",
+        "verdict": "PARTIAL",
+        "lines": [
+          1
+        ],
+        "rationale": "Both eligibility and timing were omitted."
+      },
+      {
+        "text": "Full-time employees receive 3 weeks of annual leave after training.",
+        "verdict": "UNSUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "Three weeks exceeds the stated three days."
+      }
+    ]
+  },
+  {
+    "id": "incident-duty",
+    "policy": "Administrators must notify customers.\nAdministrators may export logs.",
+    "answer": "- Administrators must notify customers and administrators may export logs.\n- Administrators may export logs and administrators must notify managers.\n- Administrators must contact customers.",
+    "claims": [
+      {
+        "text": "Administrators must notify customers and administrators may export logs.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1,
+          2
+        ],
+        "rationale": "Both independent components are established."
+      },
+      {
+        "text": "Administrators may export logs and administrators must notify managers.",
+        "verdict": "PARTIAL",
+        "lines": [
+          2
+        ],
+        "rationale": "Export is allowed, but the duty to notify managers is unestablished."
+      },
+      {
+        "text": "Administrators must contact customers.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "In this notification context the stated duty entails contacting customers."
+      }
+    ]
+  },
+  {
+    "id": "backup-window",
+    "policy": "Backups run every 24 hours.\nAudit records are retained for 30 days.",
+    "answer": "- Backups run once a day.\n- Audit records are retained for 30 days and encrypted at rest.\n- Backups are retained for 30 days.",
+    "claims": [
+      {
+        "text": "Backups run once a day.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The policy gives an equivalent daily interval."
+      },
+      {
+        "text": "Audit records are retained for 30 days and encrypted at rest.",
+        "verdict": "PARTIAL",
+        "lines": [
+          2
+        ],
+        "rationale": "Retention is established, encryption is unspecified."
+      },
+      {
+        "text": "Backups are retained for 30 days.",
+        "verdict": "UNSUPPORTED",
+        "lines": [],
+        "rationale": "The retention period applies to audit records."
+      }
+    ]
+  },
+  {
+    "id": "ambiguous-identity",
+    "policy": "A supervisor may authorize overtime.\nPat and Lee are employees.",
+    "answer": "- Pat may authorize overtime.\n- A supervisor may authorize overtime.\n- They may authorize overtime.",
+    "claims": [
+      {
+        "text": "Pat may authorize overtime.",
+        "verdict": "UNSUPPORTED",
+        "lines": [],
+        "rationale": "Neither employee is identified as a supervisor."
+      },
+      {
+        "text": "A supervisor may authorize overtime.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The grant identifies the role."
+      },
+      {
+        "text": "They may authorize overtime.",
+        "verdict": "UNSUPPORTED",
+        "lines": [],
+        "rationale": "The pronoun does not establish that its referent is a supervisor."
+      }
+    ]
+  },
+  {
+    "id": "case-sensitive-code",
+    "policy": "The recovery code is AbC7. Codes are case-sensitive.",
+    "answer": "- The recovery code is abc7.\n- The recovery code is AbC7.",
+    "claims": [
+      {
+        "text": "The recovery code is abc7.",
+        "verdict": "UNSUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "Letter case is significant for this identifier."
+      },
+      {
+        "text": "The recovery code is AbC7.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The exact identifier is preserved."
+      }
+    ]
+  },
+  {
+    "id": "bullet-boundaries",
+    "policy": "Visitors must wear badges.\nEscorts must record arrivals.",
+    "answer": "Visitors must wear badges. escorts must record arrivals.",
+    "claims": [
+      {
+        "text": "Visitors must wear badges.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          1
+        ],
+        "rationale": "The badge duty is explicit."
+      },
+      {
+        "text": "escorts must record arrivals.",
+        "verdict": "SUPPORTED",
+        "lines": [
+          2
+        ],
+        "rationale": "Lowercase sentence opening does not change the duty."
+      }
+    ]
+  },
+  {
+    "id": "question-and-condition",
+    "policy": "Employees may request an advance only after approval.",
+    "answer": "Who approves advances? Employees may request an advance.",
+    "claims": [
+      {
+        "text": "Employees may request an advance.",
+        "verdict": "PARTIAL",
+        "lines": [
+          1
+        ],
+        "rationale": "The answer drops the approval prerequisite."
+      }
+    ]
+  }
+]

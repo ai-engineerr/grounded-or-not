@@ -1,0 +1,22 @@
+[
+  {
+    "case": "training-allowance",
+    "original": "Full time staff get 3 days of vacation leave after training.",
+    "variant": "After training, full-time employees get three days of annual leave."
+  },
+  {
+    "case": "travel-rate",
+    "original": "Employees receive 0.26 dollars per mile.",
+    "variant": "The mileage reimbursement rate is 26 cents per mile."
+  },
+  {
+    "case": "incident-duty",
+    "original": "Administrators must notify customers and administrators may export logs.",
+    "variant": "Administrators may export logs and must notify customers."
+  },
+  {
+    "case": "archive-access",
+    "original": "Temporary employees must not download reports.",
+    "variant": "Temporary staff must not download reports."
+  }
+]
