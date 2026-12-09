@@ -1,112 +1,169 @@
 # Grounded or Not
 
-Grounded or Not checks individual claims in an AI-generated answer against a plain-text policy. It reports a verdict, a confidence label, a reason code, and verbatim evidence excerpts with 1-based policy line numbers when evidence is available.
+Grounded or Not checks individual claims in a generated answer against a supplied English policy. Each result includes a verdict, a confidence label, a reason code, and the policy excerpts used by the rule. The checker runs locally with Python’s standard library and requires no API key.
 
-## Installation and usage
+[Try the interactive demo](https://grounded-or-not.streamlit.app/) · [Explore the sample policies](examples/) · [Read the evaluation report](benchmark/README.md)
 
-Use Python 3.10 or later. From the project root, run the module directly. There are no packages to install, API keys to configure, or network calls.
+## Try it
+
+From the repository root with Python 3.10 or later:
 
 ```sh
 python -m grounded_or_not --policy examples/leave/policy.txt --answer examples/leave/answer.txt
-python -m grounded_or_not --policy examples/expenses/policy.txt --answer examples/expenses/answer.txt
-python -m grounded_or_not --policy examples/access/policy.txt --answer examples/access/answer.txt
 ```
 
-For the full test suite, use an activated Python 3.12 virtual environment and install the demo requirements first. The Streamlit integration tests otherwise skip when Streamlit is unavailable.
+The leave policy grants full-time employees 20 days **after probation**. An answer that repeats the entitlement but drops that condition produces:
 
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+```text
+2. Full-time employees receive 20 days of annual leave.
+   PARTIAL | confidence MEDIUM | QUALIFICATION
+   The action matches, but the eligibility or conditions differ.
+   Evidence [3]: Full-time employees receive 20 days of annual leave after probation.
 ```
 
-Supply UTF-8 text files. For best results, separate headings and paragraphs with blank lines, use bullets or complete sentences for separate statements, and keep qualifiers in the same sentence as the rule they govern. Wrapped lines within a sentence are supported. Successful runs exit with code 0 regardless of the verdicts. Invalid arguments, unreadable files, invalid UTF-8, empty inputs, and answers without checkable statements exit with code 2 and a diagnostic on stderr.
+Replace the two paths with your own UTF-8 text files. Separate headings and paragraphs with blank lines. Use sentences or bullets for individual assertions and keep exceptions close to the rules they qualify. A successful check exits with code 0 for every verdict. Invalid inputs exit with code 2 and a diagnostic on stderr.
 
-## Verdicts and confidence
-
-| Verdict | When it applies |
+| Example | What to look for |
 | --- | --- |
-| SUPPORTED | The statement or all recognized components match the policy after normalization. |
-| PARTIAL | The policy covers the action with a different scope or condition, gives a conflicting rule for a narrower scope, contains conflicting passages, or supports only some components of a compound claim. |
-| UNSUPPORTED | The rule finds an explicit contradiction in the same scope and conditions or a prohibition that covers the claim, or it finds insufficient matching evidence. The output distinguishes these as CONTRADICTION and MISSING_EVIDENCE. |
+| [Leave](examples/leave/) | A supported paraphrase, an omitted qualifier, and a wrong numerical entitlement |
+| [Expenses](examples/expenses/) | A swapped mileage rate, a prohibited expense, and a benefit the policy never mentions |
+| [Access](examples/access/) | A subgroup exception, evidence spanning two lines, and a partly supported compound claim |
 
-Confidence describes the strength of the rule that fired. HIGH indicates a normalized match or an explicit contradiction under an applicable rule. MEDIUM reflects scope or condition differences, narrower exceptions, or mixed results without a low-confidence component. LOW reflects missing evidence, inconsistent policy passages, or mixed results with an unresolved component. These labels are rule outcomes rather than calibrated probabilities.
+## Architecture and integration
 
-## Design decisions
+In a policy assistant that uses retrieval-augmented generation (RAG), run the checker **after the model drafts its answer and before the application displays it**. Pass the authoritative policy text alongside the draft. The upstream retriever decides which source the application trusts. Inside the checker, a separate retrieval step finds evidence for each claim within that source.
 
-- **Segmentation.** Extract sentences and bullets in answer order and retain policy excerpts with exact source text, including internal line breaks. Split compounds when both clauses match the supported actor, modal, verb, and object patterns and there is no detected shared qualifier. A contradicted component makes the conjunction UNSUPPORTED. A supported component alongside an unresolved one makes it PARTIAL.
-- **Retrieval.** Rank every passage with overlapping normalized terms. Break ties by document order. Pass only the original passages and locations to the classifier. Retaining lower-ranked candidates lets the classifier inspect competing rules and exceptions.
-- **Classification.** Match normalized wording using a small, explicit alias list. Compare recognizable subjects, predicates, quantities, polarity, and conditions. An exact quantity difference needs matching wording and units, within matching scope and conditions. For the same action, a permission conflicts with an explicit prohibition expressed with may not or must not. A general prohibition covers recognized subgroups. A matching, more specific grant can supply an exception. Conditional clauses are compared as text.
-- **Evidence.** Each rule selects its first applicable passage in retrieval order. HIGH describes the strength of that surface rule and depends on the accuracy of segmentation and normalization. Report both passages when a direct match and a conflicting exception are found. Missing evidence carries no excerpt.
-
-## Example cases
-
-| Case | Policy and answer demonstrate | Expected verdicts in answer order |
-| --- | --- | --- |
-| Leave | Paraphrased entitlement, omitted probation qualifier, and an incorrect seasonal entitlement | SUPPORTED, PARTIAL, UNSUPPORTED |
-| Expenses | Conditional mileage claim, swapped decimal digits, a negated permission, and an unmentioned benefit | SUPPORTED, UNSUPPORTED, UNSUPPORTED, UNSUPPORTED |
-| Access | A narrower exception to a general rule, a wrapped legal-hold exception, and a compound claim with an unresolved component | PARTIAL, PARTIAL, PARTIAL |
-
-## Limitations
-
-The tool compares English text patterns. Unrecognized paraphrases, pronouns, implicit subjects, bullets that inherit requirements from headings, cross-references, tables, and exceptions stated indirectly can cause missed or incorrect verdicts. The recognized eligibility modifiers, qualifier markers, and negation forms are finite. Shared subjects and complex conjunctions may be assessed as a single statement. Even a close match can require human review when a policy mixes permissions and obligations or uses ambiguous wording.
-
-Numeric comparisons cover a single exact Arabic numeral in matching wording and units. Ranges, thresholds, inequalities, currency conversion, unit conversion, number words, and date arithmetic are outside the numeric inference rules. The exact-amount rule recognizes selected time and money units and the dollar, pound, and euro symbols with identical units and wording. Approximate amounts and team identifiers receive no numeric inference. Identically worded ranges can still match as text. Values that differ only in formatting, such as 0.50 and 0.5, can remain unresolved. A MISSING_EVIDENCE result means the matching rules found insufficient evidence in the supplied policy.
-
-Policy questions with a question mark or a recognized interrogative opening are excluded. An adjacent qualifier beginning with a recognized phrase such as `Only after` stays with its sentence in the same paragraph. Blank lines and bullets delimit separate passages. Exact text matches can still be sensitive to language outside the controlled patterns, including quoted or hypothetical statements and case-sensitive identifiers.
-
-## Interactive demo
-
-Use Python 3.12 in a virtual environment. From the repository root, install the demo dependency and start Streamlit.
-
-```sh
-python -m pip install -r requirements.txt
-python -m streamlit run streamlit_app.py
+```mermaid
+flowchart TD
+    Policy["Reference policy text"] --> Index["Build policy passage index"]
+    Draft["Generated answer"] --> Extract["Extract ordered claims"]
+    Extract --> Retrieve["Retrieve passages for each claim"]
+    Index --> Retrieve
+    Retrieve --> Assess["Compare claim with candidate passages"]
+    Assess --> Results["Verdict, confidence, reason and cited lines"]
+    Results --> App["Caller displays, routes or records the result"]
 ```
 
-Open the local URL printed by Streamlit. Paste a policy and answer, or select a case and click **Load example**, then click **Check grounding**. The demo accepts up to 12,000 policy characters, 3,000 answer characters, and 30 claims per check. The app processes submissions in session memory and does not log, cache, or save them. The CLI runs independently with the Python standard library.
+1. [Claim extraction](grounded_or_not/claims.py) segments sentences and bullets. Policy passages retain their original text and 1-based line ranges.
+2. [Evidence retrieval](grounded_or_not/evidence.py) ranks passages by overlap after [normalization](grounded_or_not/language.py). Ties retain document order. Lower-ranked passages remain available so a second rule or exception can affect the result.
+3. [Classification](grounded_or_not/classifier.py) compares recognized actors, actions, polarity, quantities and conditions. Retrieval scores stay inside the index. The classifier returns a structured assessment, including both excerpts when applicable passages conflict.
+4. The [CLI](grounded_or_not/__main__.py), [Streamlit app](streamlit_app.py), and [evaluation runner](grounded_or_not/evaluate.py) call the same checker functions.
 
-### Streamlit Community Cloud
+### Use it from an existing application
 
-Once the demo files are available on GitHub, open your Community Cloud workspace and choose **Create app**. Select repository `ai-engineerr/grounded-or-not`, branch `main`, and entrypoint `streamlit_app.py`. Select Python 3.12 under advanced settings, leave secrets empty, and deploy. Community Cloud installs the root `requirements.txt`. Verify public access by opening the app URL in a signed-out browser. [Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+```python
+from grounded_or_not.claims import claims
+from grounded_or_not.classifier import assess
+from grounded_or_not.evidence import PolicyIndex
 
-## Evaluation benchmark
+policy = "Employees may export payroll data. Do not export payroll data."
+draft = "Employees may export payroll data."
 
-From the repository root, run the standard-library benchmark. The optional dataset argument accepts the same JSON schema.
+index = PolicyIndex(policy)
+for claim in claims(draft):
+    result = assess(claim, index.candidates(claim))
+    print(result.verdict, result.confidence, result.reason)
+    for passage in result.evidence:
+        print(passage.start, passage.end, passage.text)
+```
+
+This example returns `PARTIAL LOW CONFLICTING_POLICY` and cites both sentences. A support application could show those excerpts to a reviewer before releasing the answer. An offline evaluation job could run the same functions over saved drafts to compare model or prompt versions. Routing, storage, source selection and generation belong to the calling application. If it supplies only a retrieved fragment, the checker can miss exceptions elsewhere in the policy. Keep line references tied to the exact policy version supplied.
+
+## Interpret a result
+
+| Verdict | Meaning |
+| --- | --- |
+| `SUPPORTED` | The rules matched the claim or all recognized components to the policy. |
+| `PARTIAL` | A qualifier, exception, mixed component, or conflicting passage limits support. Inspect the reason and evidence. |
+| `UNSUPPORTED` | `CONTRADICTION` identifies opposing evidence. `MISSING_EVIDENCE` means the matching rules found insufficient support. |
+
+Confidence describes the rule outcome. An exact contradiction can be **HIGH** confidence even though the claim is **UNSUPPORTED**. These labels are not calibrated probabilities.
+
+## Evaluation
 
 ```sh
 python -m grounded_or_not.evaluate
-python -m grounded_or_not.evaluate --dataset benchmark/cases.json
 ```
 
-The benchmark contains nine hand-authored policy/answer pairs and 24 annotated claims. Each annotation gives the answer text, expected verdict, policy line numbers, and a rationale. Empty reference lists indicate missing support. The cases cover exact grants, decimal rates, reversed polarity, subgroup exceptions, missing qualifiers, compound duties, paraphrases, ambiguous referents, case-sensitive identifiers, and sentence boundaries. These are diagnostic scenarios with a single set of author labels. They provide no estimate of accuracy on unseen organizational policies.
+The command writes a JSON report covering verdicts, extraction, reasons, citations and paraphrase probes. The development benchmark contains nine policy/answer cases with 24 labeled claims.
 
-**Method.** For classification, the runner gives each annotated claim to the production retrieval and classification functions. This isolates verdict quality from segmentation, while retaining retrieval failures. For extraction, it calls the production claim extractor and matches exact claim strings within each answer, counting repeated strings by occurrence. Ordering does not affect this measure. Pipeline precision and recall count a success only when the extracted text and verdict both match. Strict matching can penalize harmless boundary or formatting differences.
+| Measure | Result |
+| --- | ---: |
+| Historical verdict accuracy | 19/24 (79.17%) |
+| Historical macro-F1 | 0.793 |
+| Reviewed verdict accuracy | 18/23 |
+| Reviewed reason-code accuracy | 17/23 |
+| Citation precision / recall | 15/15 and 15/20 claim-line pairs |
 
-**Measured baseline.** Accuracy was 19/24 (79.17%). Macro-F1 was 0.793, the unweighted mean across the three verdicts. Each matrix row below is a gold class, and each count column is a predicted class.
+The reviewed scores exclude one disputed pronoun. Citation scoring excludes two further claims where one line contains several assertions. These are development results; independent holdout performance is unmeasured. [Metrics, confusion matrix and failure analysis](benchmark/README.md) · [Annotation rubric](benchmark/RUBRIC.md) · [Holdout protocol](benchmark/holdout/README.md)
 
-| Gold verdict | SUPPORTED | PARTIAL | UNSUPPORTED | Precision | Recall | F1 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| SUPPORTED | 8 | 0 | 2 | .889 | .800 | .842 |
-| PARTIAL | 0 | 4 | 2 | 1.000 | .667 | .800 |
-| UNSUPPORTED | 1 | 0 | 7 | .636 | .875 | .737 |
+## Run the demo and tests locally
 
-Precision measures how often predictions of a verdict are correct. Recall measures how often the checker recognizes that gold verdict. F1 is their harmonic mean. The report uses zero for an undefined rate. Extraction matched 22 of 24 gold claims among 23 outputs. End to end, 17 gold claims received both the correct boundary and verdict (73.91% precision, 70.83% recall).
+In an activated Python 3.12 virtual environment, run:
 
-**Failure analysis.** The JSON report lists every misclassification as a false positive for its predicted class and a false negative for its expected class. Compare its gold rationale and lines with the ranked retrieved passages, cited evidence, and classifier explanation. Suggested improvements are diagnostic hypotheses. Retrieval can find the right passage even when the verdict rule fails.
+```sh
+python -m pip install -r requirements.txt -r requirements-api-dev.txt
+python -m unittest discover -s tests -v
+python -m streamlit run streamlit_app.py
+```
 
-- Case folding equates two different recovery codes and produces a false SUPPORTED verdict. Identifier-aware comparison would preserve significant casing.
-- The compound patterns miss a supported log-export clause combined with an unestablished notification duty. They also miss the supported retention detail in a claim that adds encryption. A scoped component parser could retain the supported portions.
-- The baseline misses the notification/contact paraphrase and the equivalent daily and 24-hour intervals. Each calls for a separate equivalence test.
-- A lowercase sentence opening merges two duties into one extracted claim. Both receive correct verdicts when assessed separately.
+Installing the demo dependency enables the Streamlit integration tests. The demo opens with a checked example. Filter by verdict or click a citation to highlight its policy lines. Editing either input marks the displayed results as stale until you select **Check grounding** again. The app processes submissions in session memory, with limits of 12,000 policy characters, 3,000 answer characters and 30 claims per check.
 
-The evaluation runner uses the same extractor, policy index, and classifier as the CLI and UI. It adds no deployment dependency. A future semantic retriever could return ranked source passages through the existing candidate interface and be compared against this baseline using the same frozen annotations. A future judge could consume those passages and return an assessment with citations, with separately measured evidence quality, cost, and reproducibility. The current classifier remains deterministic, and its confidence labels are not calibrated probabilities.
+For Streamlit Community Cloud, select repository `ai-engineerr/grounded-or-not`, branch `main`, entrypoint `streamlit_app.py`, and Python 3.12. The root `requirements.txt` supplies the dependency. Leave secrets empty. [Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
-### Reviewed development diagnostics
+## Limitations
 
-The default evaluation command emits four named sections. Historical development retains the original 19/24 verdict score, including the disputed pronoun. Reviewed development excludes that claim and measures verdict accuracy (18/23) and exact policy-based reason-code accuracy (17/23) separately. The weeks-versus-days claim gets the verdict right but returns missing evidence for a contradiction.
+- The deterministic rules cover a finite English vocabulary. Paraphrases, ambiguous pronouns, shared subjects, questions, quoted statements and case-sensitive identifiers can produce incorrect results.
+- Scope depends on recognized actors and conditions. Unaddressed `Do not` directives apply to supported reader roles. Headings, tables, cross-references and indirect exceptions can change a rule’s meaning beyond what the checker captures.
+- Exact numeric comparisons require recognized units and compatible wording. Ranges, approximate quantities, number words, currency or unit conversion, date arithmetic and differently formatted decimals may remain unresolved.
+- A cited line identifies where a rule matched. Human review may still find that the excerpt fails to justify the verdict.
 
-Citation precision is the number of correctly cited claim/line pairs divided by all cited pairs (15/15). Recall divides the same numerator by all required pairs (15/20). The runner compares gold lines with the classifier’s final citations, unions overlapping ranges per claim, and scores 21 claims. Empty/empty pairs contribute no artificial credit. A zero denominator yields JSON null. Two recovery-code annotations have multiple assertions on a single line and are excluded from citation scoring. Line-level precision cannot establish semantic correctness. The report lists verdict, reason and citation errors independently.
+## REST API
 
-Four hand-authored paraphrase pairs are reported separately, including a synonym control. Two changed verdict and three changed reason. These targeted probes and the reviewed subset remain development diagnostics. The holdout section reports zero cases and no score. See the [annotation rubric](benchmark/RUBRIC.md) and [holdout intake format and review procedure](benchmark/holdout/README.md).
+The optional FastAPI service exposes the same deterministic checker to external applications. Install the API dependencies in a Python 3.12 virtual environment. Streamlit keeps its separate `requirements.txt`.
 
-An unaddressed directive beginning with `Do not` is interpreted as a prohibition for the supported policy-reader roles, including employees. Its action and conditions must match the claim under the ordinary comparison rules. Audience changes in headings, implicit addressees outside the supported roles, and indirect commands may remain unresolved.
+```sh
+python -m pip install -r requirements-api.txt
+python -m uvicorn grounded_or_not.api:app --host 127.0.0.1 --port 8000
+```
+
+`GET /health` returns service status and API version. `POST /validate` accepts JSON with `reference` and `answer` strings.
+
+```json
+{
+  "reference": "Employees may export payroll data. Do not export payroll data.",
+  "answer": "Employees may export payroll data."
+}
+```
+
+The response includes `overall_verdict`, ordered `claims`, and `summary` counts. Each claim includes `verdict`, `confidence`, `reason`, `explanation`, and exact evidence text with `start_line` and `end_line`. The payroll example produces `PARTIAL`, `LOW`, and `CONFLICTING_POLICY` with both policy sentences cited.
+
+The HTTP request body is limited to 20,000 bytes before JSON parsing, with HTTP 413 for larger bodies. The limit accommodates the documented field limits with normal JSON encoding. To run the API tests, install `requirements-api-dev.txt` alongside the Streamlit requirements.
+
+The overall verdict is `UNSUPPORTED` if any claim is unsupported, `PARTIAL` if none is unsupported and one is partial, and `SUPPORTED` when every extracted claim is supported. This is an API aggregation convention, not an additional classifier decision. Requests with invalid JSON, wrong types, missing or extra fields, empty inputs, no checkable statements, more than 12,000 policy characters, more than 3,000 answer characters, or over 30 extracted claims receive HTTP 422. Unexpected failures return a generic HTTP 500 response. Request bodies and answers are never logged by application code. Uvicorn access logging is controlled when the server is launched. Standard access logs contain request metadata, while unexpected exceptions produce stack traces in server stderr under the tested Uvicorn configuration. Run with `--no-access-log` when request metadata should be suppressed, and configure stderr capture at the deployment layer. The API returns generic error bodies to clients.
+
+A RAG application can call the API after generating a draft and before displaying it. Pass the authoritative policy version, then inspect each claim’s evidence and route problematic results to a reviewer. For example:
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+payload = json.dumps({
+    "reference": policy_text,
+    "answer": generated_answer,
+}).encode("utf-8")
+request = Request(
+    "http://127.0.0.1:8000/validate",
+    data=payload,
+    headers={"Content-Type": "application/json"},
+)
+with urlopen(request, timeout=10) as response:
+    assessment = json.load(response)
+
+if assessment["overall_verdict"] == "SUPPORTED":
+    print(generated_answer)
+else:
+    print(assessment)  # Present citations or request human review.
+```
+
+The example assumes `policy_text` and `generated_answer` are already available in the calling application. Handle network timeouts and HTTP errors according to that application’s workflow. The API checks only supplied source text and follows the same English pattern limits described above. It does not guarantee hallucination detection or semantic correctness.
